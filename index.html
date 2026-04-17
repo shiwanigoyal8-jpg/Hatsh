@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickBite | Food Delivery & Discovery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        /* Zoom out effect: we apply a slight scale to the main container or reduce base font/spacing */
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+            background-color: #fcfcfc;
+        }
+
+        .app-container {
+            transform: scale(0.98); /* Subtle zoom out */
+            transform-origin: top center;
+        }
+
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Improved Search Bar Visibility */
+        #searchInput {
+            font-size: 16px;
+            color: #1a1a1a;
+            font-weight: 500;
+        }
+
+        .restaurant-card {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .restaurant-card:hover {
+            transform: scale(0.97);
+        }
+
+        .img-overlay {
+            background: linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(0,0,0,0.9) 100%);
+        }
+
+        .cart-drawer {
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .search-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .search-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <div class="app-container">
+        <!-- Navbar -->
+        <nav class="sticky top-0 z-50 bg-white shadow-sm px-4 py-3 md:px-8 border-b">
+            <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+                <div class="flex items-center gap-6">
+                    <h1 class="text-2xl font-black text-red-500 italic tracking-tighter cursor-pointer" onclick="window.location.reload()">QuickBite</h1>
+                </div>
+
+                <!-- Fixed Global Search -->
+                <div class="flex-1 max-w-xl flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        <input type="text" id="searchInput" placeholder="Search food..." 
+                            class="w-full pl-11 pr-4 py-2.5 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-red-400 focus:bg-white outline-none transition-all shadow-inner">
+                    </div>
+                    <button id="searchBtn" class="search-btn bg-red-500 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-red-600 shadow-md flex items-center gap-2 whitespace-nowrap">
+                        <span id="btnLabel">Search</span>
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="relative cursor-pointer bg-black text-white px-4 py-2 rounded-xl flex items-center gap-2 hover:bg-red-500 transition-colors" onclick="toggleCart()">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                        <span id="cartCount" class="font-bold">0</span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Categories -->
+        <section class="max-w-7xl mx-auto px-4 py-8">
+            <h2 class="text-xl font-extrabold mb-6 text-gray-800">Inspiration for your order</h2>
+            <div class="flex gap-6 overflow-x-auto hide-scrollbar pb-2" id="categoriesContainer">
+                <!-- Categories -->
+            </div>
+        </section>
+
+        <!-- Restaurant List -->
+        <main class="max-w-7xl mx-auto px-4 py-6" id="restaurantSection">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-xl font-extrabold text-gray-800" id="listTitle">Top restaurants in Ludhiana</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="restaurantsContainer">
+                <!-- Restaurant Cards -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Cart Sidebar -->
+    <div id="cartOverlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden opacity-0 transition-opacity" onclick="toggleCart()"></div>
+    <div id="cartDrawer" class="fixed top-0 right-0 h-full w-full max-w-sm bg-white z-[70] translate-x-full cart-drawer shadow-2xl flex flex-col">
+        <div class="p-5 border-b flex items-center justify-between">
+            <h3 class="text-lg font-bold uppercase tracking-tight">Shopping Bag</h3>
+            <button onclick="toggleCart()" class="p-2 hover:bg-gray-100 rounded-full"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5" id="cartItems"></div>
+        <div class="p-5 border-t" id="cartFooter" style="display: none;">
+            <div class="flex justify-between items-center mb-4 font-bold text-lg">
+                <span>Total</span>
+                <span id="cartTotal" class="text-red-500">₹0</span>
+            </div>
+            <button class="w-full bg-red-500 text-white py-3.5 rounded-xl font-bold hover:bg-red-600 shadow-lg">Checkout</button>
+        </div>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-2xl text-sm font-bold shadow-2xl opacity-0 transition-all z-[100] flex items-center gap-2">
+        <i class="fa-solid fa-check text-green-400"></i> Added to cart!
+    </div>
+
+    <script>
+        const categories = [
+            { name: 'Biryani', img: 'https://images.unsplash.com/photo-1563379091339-03b21bc4a4f8?w=200&h=200&fit=crop' },
+            { name: 'Pizza', img: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=200&h=200&fit=crop' },
+            { name: 'Burgers', img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200&h=200&fit=crop' },
+            { name: 'Thali', img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=200&h=200&fit=crop' },
+            { name: 'Chinese', img: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=200&h=200&fit=crop' },
+            { name: 'Desserts', img: 'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=200&h=200&fit=crop' }
+        ];
+
+        const restaurants = [
+            { id: 1, name: 'Bawarchi Biryani House', cuisine: 'Biryani, North Indian', rating: 4.4, time: '30 mins', price: 350, img: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=500&h=350&fit=crop', offer: '60% OFF' },
+            { id: 2, name: 'Punjabi Grill', cuisine: 'North Indian, Tandoori', rating: 4.5, time: '40 mins', price: 800, img: 'https://images.unsplash.com/photo-1626777553732-48993abc81b5?w=500&h=350&fit=crop', offer: 'Flat ₹125 OFF' },
+            { id: 3, name: 'Pizza Hut', cuisine: 'Italian, Fast Food', rating: 4.1, time: '25 mins', price: 400, img: 'https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?w=500&h=350&fit=crop', offer: 'BOGO' },
+            { id: 4, name: 'Burger King', cuisine: 'American, Fast Food', rating: 4.2, time: '20 mins', price: 300, img: 'https://images.unsplash.com/photo-1606755962773-d324e0a13086?w=500&h=350&fit=crop', offer: 'Value Deal' },
+            { id: 5, name: 'The Golden Dragon', cuisine: 'Chinese, Seafood', rating: 4.3, time: '35 mins', price: 650, img: 'https://images.unsplash.com/photo-1525755662778-989d0524087e?w=500&h=350&fit=crop', offer: 'Free Delivery' },
+            { id: 6, name: 'Giani Ice Cream', cuisine: 'Desserts, Shakes', rating: 4.7, time: '15 mins', price: 200, img: 'https://images.unsplash.com/photo-1501443762994-82bd5dace89a?w=500&h=350&fit=crop', offer: '20% OFF' },
+            { id: 7, name: 'Sagar Ratna', cuisine: 'South Indian', rating: 4.4, time: '30 mins', price: 500, img: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=500&h=350&fit=crop', offer: 'Authentic' },
+            { id: 8, name: 'La Pinoz Pizza', cuisine: 'Italian, Pizza', rating: 4.0, time: '25 mins', price: 450, img: 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=500&h=350&fit=crop', offer: 'Gigantic' }
+        ];
+
+        let cart = [];
+
+        window.onload = () => {
+            renderCategories();
+            renderRestaurants(restaurants);
+            
+            const input = document.getElementById('searchInput');
+            const btnLabel = document.getElementById('btnLabel');
+            const searchBtn = document.getElementById('searchBtn');
+
+            const performSearch = () => {
+                const term = input.value.toLowerCase().trim();
+                const filtered = restaurants.filter(r => 
+                    r.name.toLowerCase().includes(term) || 
+                    r.cuisine.toLowerCase().includes(term)
+                );
+                renderRestaurants(filtered);
+                document.getElementById('listTitle').innerText = term ? `Showing results for "${input.value}"` : "Top restaurants in Ludhiana";
+                document.getElementById('restaurantSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+
+            // Show typed text on button or update dynamically
+            input.addEventListener('input', (e) => {
+                const term = e.target.value;
+                btnLabel.innerText = term.length > 0 ? 'Find' : 'Search';
+                
+                // Active filtering
+                const filtered = restaurants.filter(r => 
+                    r.name.toLowerCase().includes(term.toLowerCase()) || 
+                    r.cuisine.toLowerCase().includes(term.toLowerCase())
+                );
+                renderRestaurants(filtered);
+            });
+
+            searchBtn.addEventListener('click', performSearch);
+            input.addEventListener('keypress', (e) => { if(e.key === 'Enter') performSearch(); });
+        };
+
+        function renderCategories() {
+            const container = document.getElementById('categoriesContainer');
+            container.innerHTML = categories.map(cat => `
+                <div class="flex-shrink-0 flex flex-col items-center gap-3 cursor-pointer group" onclick="setSearch('${cat.name}')">
+                    <div class="w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden shadow-sm group-hover:shadow-md transition-all">
+                        <img src="${cat.img}" alt="${cat.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform">
+                    </div>
+                    <span class="font-bold text-gray-600 text-sm group-hover:text-red-500">${cat.name}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderRestaurants(data) {
+            const container = document.getElementById('restaurantsContainer');
+            if (data.length === 0) {
+                container.innerHTML = `<div class="col-span-full py-10 text-center text-gray-400">No restaurants found.</div>`;
+                return;
+            }
+            container.innerHTML = data.map(res => `
+                <div class="restaurant-card group flex flex-col cursor-pointer" onclick="addToCart(${res.id})">
+                    <div class="relative w-full aspect-[16/11] rounded-2xl overflow-hidden mb-3">
+                        <img src="${res.img}" alt="${res.name}" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 img-overlay flex flex-col justify-end p-4">
+                            <span class="text-white font-black text-lg uppercase">${res.offer}</span>
+                        </div>
+                        <div class="absolute top-3 right-3 bg-white/90 px-1.5 py-0.5 rounded-md flex items-center gap-1 shadow">
+                            <span class="font-bold text-xs">${res.rating}</span>
+                            <i class="fa-solid fa-star text-green-600 text-[9px]"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-gray-800 truncate">${res.name}</h3>
+                        <p class="text-gray-500 text-xs font-medium mb-1">${res.cuisine}</p>
+                        <div class="flex items-center justify-between text-[11px] font-bold text-gray-400">
+                            <span>${res.time} • ₹${res.price} FOR TWO</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setSearch(val) {
+            const input = document.getElementById('searchInput');
+            input.value = val;
+            document.getElementById('btnLabel').innerText = 'Find';
+            document.getElementById('searchBtn').click();
+        }
+
+        function toggleCart() {
+            const drawer = document.getElementById('cartDrawer');
+            const overlay = document.getElementById('cartOverlay');
+            const isOpen = !drawer.classList.contains('translate-x-full');
+            if (isOpen) {
+                drawer.classList.add('translate-x-full');
+                overlay.classList.add('hidden');
+                overlay.classList.remove('opacity-100');
+            } else {
+                drawer.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.add('opacity-100'), 10);
+            }
+        }
+
+        function addToCart(resId) {
+            const res = restaurants.find(r => r.id === resId);
+            const item = cart.find(i => i.id === resId);
+            if (item) item.qty++; else cart.push({ ...res, qty: 1 });
+            updateCartUI();
+            const toast = document.getElementById('toast');
+            toast.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => toast.classList.replace('opacity-100', 'opacity-0'), 2000);
+        }
+
+        function updateQty(id, d) {
+            const i = cart.find(x => x.id === id);
+            i.qty += d;
+            if (i.qty <= 0) cart = cart.filter(x => x.id !== id);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            document.getElementById('cartCount').innerText = cart.reduce((a, b) => a + b.qty, 0);
+            const items = document.getElementById('cartItems');
+            const footer = document.getElementById('cartFooter');
+            if (cart.length === 0) {
+                items.innerHTML = `<div class="text-center py-20 opacity-20"><i class="fa-solid fa-utensils text-5xl"></i></div>`;
+                footer.style.display = 'none';
+                return;
+            }
+            footer.style.display = 'block';
+            let total = 0;
+            items.innerHTML = cart.map(i => {
+                const sub = (i.price/2)*i.qty;
+                total += sub;
+                return `<div class="flex gap-3 mb-4">
+                    <img src="${i.img}" class="w-12 h-12 rounded-lg object-cover">
+                    <div class="flex-1">
+                        <div class="flex justify-between font-bold text-sm"><span>${i.name}</span><span>₹${sub}</span></div>
+                        <div class="flex items-center gap-3 mt-2">
+                            <button onclick="updateQty(${i.id},-1)" class="text-red-500 font-bold">-</button>
+                            <span class="text-xs font-bold">${i.qty}</span>
+                            <button onclick="updateQty(${i.id},1)" class="text-red-500 font-bold">+</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('cartTotal').innerText = `₹${total}`;
+        }
+    </script>
+</body>
+</html>
